@@ -9,7 +9,11 @@ from fastapi.responses import StreamingResponse
 import os
 import httpx
 from fastapi.middleware.cors import CORSMiddleware
-from .model import EndInterviewRequest, StartInterviewRequest
+
+try:
+    from .model import EndInterviewRequest, StartInterviewRequest
+except ImportError:
+    from model import EndInterviewRequest, StartInterviewRequest
 
 
 

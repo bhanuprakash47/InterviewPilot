@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Practice interview answers with voice input and AI feedback."
+    />
+    <title>Interview Assistant</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <p class="eyebrow">PRACTICE WITH CONFIDENCE</p>
+        <h1>Your Interview Assistant</h1>
+        <p class="page-intro">
+          Set up your interview, then speak or type your answer.
+        </p>
+      </header>
+
+      <form id="interviewDetails" class="card details-card">
+        <div class="section-heading">
+          <div class="heading-icon details-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="8" r="3.5"></circle>
+              <path d="M5 20a7 7 0 0 1 14 0"></path>
+            </svg>
+          </div>
+          <div>
+            <h2>Interview details</h2>
+            <p>Personalize your practice session.</p>
+          </div>
+        </div>
+
+        <fieldset id="detailsFields" class="details-fields">
+          <div class="field">
+            <label for="candidateName">Your name</label>
+            <input
+              id="candidateName"
+              name="name"
+              type="text"
+              placeholder="e.g. Alex"
+              autocomplete="name"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="subject">Subject or role</label>
+            <input
+              id="subject"
+              name="subject"
+              type="text"
+              placeholder="e.g. Frontend development"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="difficulty">Difficulty</label>
+            <select id="difficulty" name="difficulty" required>
+              <option value="" selected disabled>Choose a level</option>
+              <option value="beginner">Beginner</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+            </select>
+          </div>
+        </fieldset>
+      </form>
+
+      <section class="interview-controls" aria-label="Interview controls">
+        <div>
+          <h2>Ready to begin?</h2>
+          <p id="interviewStatus" aria-live="polite">
+            Add your details, then start your interview with Priya.
+          </p>
+        </div>
+        <div class="interview-control-buttons">
+          <button id="startInterviewBtn" class="button button-primary" type="button">
+            Start interview
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m9 5 10 7-10 7V5Z"></path>
+            </svg>
+          </button>
+          <button
+            id="endInterviewBtn"
+            class="button button-end"
+            type="button"
+            disabled
+          >
+            End interview
+          </button>
+        </div>
+      </section>
+
+      <div class="workspace">
+        <section class="card answer-card" aria-labelledby="answer-title">
+          <div class="section-heading">
+            <div class="heading-icon microphone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="9" y="3" width="6" height="12" rx="3"></rect>
+                <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 id="answer-title">Your answer</h2>
+              <p>Use your microphone or type your response.</p>
+            </div>
+          </div>
+
+          <label for="spokenText">Answer transcript</label>
+          <textarea
+            id="spokenText"
+            rows="7"
+            placeholder="Your spoken words will appear here..."
+          ></textarea>
+
+          <div class="answer-actions">
+            <button id="button" class="button button-secondary" type="button" aria-pressed="false" disabled>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="12" rx="3"></rect>
+                <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"></path>
+              </svg>
+              <span id="micButtonLabel">Start microphone</span>
+            </button>
+            <button id="subminBtn" class="button button-primary" type="button" disabled>
+              Submit answer
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6"></path>
+              </svg>
+            </button>
+          </div>
+        </section>
+
+        <section class="card response-card" aria-labelledby="response-title">
+          <div class="section-heading">
+            <div class="heading-icon speaker-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M4 10v4h4l5 4V6l-5 4H4Z"></path>
+                <path d="M16 9a5 5 0 0 1 0 6m2.5-8.5a8.5 8.5 0 0 1 0 11"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 id="response-title">AI feedback</h2>
+              <p id="assistantStatus" aria-live="polite">
+                Priya's spoken feedback will play here.
+              </p>
+            </div>
+          </div>
+
+          <div
+            id="voiceVisualizer"
+            class="speaker-stage"
+            role="img"
+            aria-label="Priya is waiting"
+          >
+            <div class="speaker-rings" aria-hidden="true">
+              <span class="speaker-ring ring-one"></span>
+              <span class="speaker-ring ring-two"></span>
+              <span class="speaker-ring ring-three"></span>
+            </div>
+            <div class="speaker-avatar">
+              <span class="avatar-initial">P</span>
+              <span class="speaker-name">Priya</span>
+            </div>
+          </div>
+          <p class="visualizer-caption">Your AI interview partner</p>
+          <audio id="aiAudio" class="audio-engine" preload="none"></audio>
+        </section>
+      </div>
+
+      <footer class="page-footer">
+        <span class="status-dot" aria-hidden="true"></span>
+        Your answers stay in this practice session.
+      </footer>
+    </main>
+    <script src="index.js"></script>
+  </body>
+</html>

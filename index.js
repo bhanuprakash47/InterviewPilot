@@ -58,8 +58,12 @@ async function requestInterviewAudio(payload) {
   });
 
   if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || `Request failed with status ${response.status}`);
+    const errorPayload = await response.json();
+    const errorMessage =
+      typeof errorPayload.detail === "string"
+        ? errorPayload.detail
+        : `Request failed with status ${response.status}`;
+    throw new Error(errorMessage);
   }
 
   const audioBlob = await response.blob();
@@ -217,7 +221,9 @@ startInterviewBtn.addEventListener("click", async () => {
     setInterviewState("idle");
     interviewStatus.textContent = "Could not start the interview. Please try again.";
     assistantStatus.textContent =
-      "Could not load Priya's first question. Check the browser console.";
+      error instanceof Error
+        ? error.message
+        : "Could not load Priya's first question. Check the browser console.";
   }
 });
 
@@ -251,7 +257,9 @@ submitBtn.addEventListener("click", async () => {
     waitingForAssistant = false;
     updateAnswerControls();
     assistantStatus.textContent =
-      "Could not load Priya's response. Check the browser console.";
+      error instanceof Error
+        ? error.message
+        : "Could not load Priya's response. Check the browser console.";
   }
 });
 

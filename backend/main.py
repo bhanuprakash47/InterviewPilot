@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from pathlib import Path
 from dotenv import load_dotenv
 from langchain.chat_models import init_chat_model
+from langchain_core.exceptions import ModelRateLimitError
 from langgraph.checkpoint.memory import InMemorySaver
 from langchain.agents import create_agent
 from fastapi.responses import StreamingResponse
@@ -56,7 +57,7 @@ agent = create_agent(
 question_number=10
 thread_id="erkmass"
 
-async def stream_murf_audio(text: str):
+async def stream_murf_audio(text: str) -> StreamingResponse:
     payload = {
         "text": text,
         "voiceId": "priya",
@@ -70,12 +71,47 @@ async def stream_murf_audio(text: str):
         "Content-Type": "application/json",
     }
 
-    async with httpx.AsyncClient(timeout=60.0) as client:
-        async with client.stream("POST", MURF_STREAM_URL, headers=headers, json=payload) as res:
-            res.raise_for_status()
-            async for chunk in res.aiter_bytes(chunk_size=4096):
+    client = httpx.AsyncClient(timeout=60.0)
+    request = client.build_request(
+        "POST",
+        MURF_STREAM_URL,
+        headers=headers,
+        json=payload,
+    )
+    try:
+        response = await client.send(request, stream=True)
+        response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        await exc.response.aclose()
+        await client.aclose()
+        if exc.response.status_code == 429:
+            retry_after = exc.response.headers.get("Retry-After")
+            raise HTTPException(
+                status_code=429,
+                detail="Speech service rate limit reached. Please try again shortly.",
+                headers={"Retry-After": retry_after} if retry_after else None,
+            ) from exc
+        raise HTTPException(
+            status_code=502,
+            detail="The speech service could not process the request.",
+        ) from exc
+    except httpx.RequestError as exc:
+        await client.aclose()
+        raise HTTPException(
+            status_code=502,
+            detail="Could not connect to the speech service.",
+        ) from exc
+
+    async def audio_chunks():
+        try:
+            async for chunk in response.aiter_bytes(chunk_size=4096):
                 if chunk:
                     yield chunk
+        finally:
+            await response.aclose()
+            await client.aclose()
+
+    return StreamingResponse(audio_chunks(), media_type="audio/wav")
 
 @app.get("/health")
 async def health_check():
@@ -125,20 +161,23 @@ async def start_interview(req: StartInterviewRequest):
             f"{interview_context} The candidate's answer is: {req.question}"
         )
 
-    response = await agent.ainvoke(
-        {
-            "messages": [
-                {"role": "user", "content": user_message},
-            ]
-        },
-        config=config,
-    )
+    try:
+        response = await agent.ainvoke(
+            {
+                "messages": [
+                    {"role": "user", "content": user_message},
+                ]
+            },
+            config=config,
+        )
+    except ModelRateLimitError as exc:
+        raise HTTPException(
+            status_code=429,
+            detail="The AI service is rate limited. Please wait a moment and try again.",
+        ) from exc
     ai_response = response["messages"][-1].text
 
-    return StreamingResponse(
-        stream_murf_audio(ai_response),
-        media_type="audio/wav",
-    )
+    return await stream_murf_audio(ai_response)
 
 
 @app.post("/end-interview")

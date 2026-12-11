@@ -70,8 +70,8 @@ Set-Location frontend
 python -m http.server 5500
 ```
 
-Open `http://localhost:5500`. The frontend selects the local API URL on
-`localhost` and `127.0.0.1`.
+Open `http://localhost:5500`. The frontend sends API requests to the configured
+Render backend URL in `frontend/index.js`.
 
 ## API endpoints
 
@@ -106,11 +106,11 @@ Create a static frontend project with:
 - **Build Command:** leave blank
 - **Output Directory:** `.`
 
-After deploying the backend, replace the placeholder Render URL in
-`frontend/index.js` with your service's public URL:
+The frontend is configured to call the deployed Render service. Update the
+API base URL in `frontend/index.js` if the service URL changes:
 
 ```js
-    : "https://your-service-name.onrender.com";
+const API_URL = "https://interviewpilot-3sfo.onrender.com";
 ```
 
 Keep this as the public API base URL only. Provider API keys belong in the

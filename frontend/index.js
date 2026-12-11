@@ -17,11 +17,7 @@ const audioPlayer = document.getElementById("aiAudio");
 const SpeechRecognition =
   window.SpeechRecognition || window.webkitSpeechRecognition;
 
-const API_URL =
-  window.location.hostname === "localhost" ||
-  window.location.hostname === "127.0.0.1"
-    ? "http://127.0.0.1:8000"
-    : "https://YOUR-RENDER-SERVICE.onrender.com";
+const API_URL = "https://interviewpilot-3sfo.onrender.com";
 let interviewState = "idle";
 let isListening = false;
 let assistantSpeaking = false;

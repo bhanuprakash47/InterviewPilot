@@ -9,7 +9,11 @@ to typed or spoken answers, and speaks feedback aloud.
 - Start and end a mock interview.
 - Get role- and difficulty-aware questions and concise feedback from Gemini.
 - Type answers or use browser speech recognition where supported.
+- Get five minutes per question; answers are submitted automatically when time runs out.
+- The AI receives the time taken with each answer.
+- Read Priya's generated questions and feedback while the interview is in progress.
 - Hear Priya's generated speech from Murf.
+- Request a written performance summary after ending the interview.
 - Handle upstream AI and speech-service rate limits with clear API errors.
 
 ## Project layout
@@ -70,16 +74,18 @@ Set-Location frontend
 python -m http.server 5500
 ```
 
-Open `http://localhost:5500`. The frontend sends API requests to the configured
-Render backend URL in `frontend/index.js`.
+Open `http://localhost:5500`. The frontend sends API requests to the local
+backend at `http://127.0.0.1:8000`.
 
 ## API endpoints
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/health` | Health check |
-| `POST` | `/start-interview` | Start an interview or submit an answer; returns streamed WAV audio |
-| `POST` | `/end-interview` | End the interview and reset in-memory state |
+| `POST` | `/start-interview` | Start an interview or submit an answer with `time_taken_seconds`; returns the AI response as JSON |
+| `POST` | `/speak-response` | Convert an AI response to streamed WAV audio |
+| `POST` | `/end-interview` | End the interview |
+| `POST` | `/get-feedback` | Return written feedback for the completed interview |
 
 ## Deployment
 
@@ -106,8 +112,8 @@ Create a static frontend project with:
 - **Build Command:** leave blank
 - **Output Directory:** `.`
 
-The frontend is configured to call the deployed Render service. Update the
-API base URL in `frontend/index.js` if the service URL changes:
+The frontend defaults to the local backend. Before deploying it, change the
+API base URL in `frontend/index.js` to the deployed Render service URL:
 
 ```js
 const API_URL = "https://interviewpilot-3sfo.onrender.com";

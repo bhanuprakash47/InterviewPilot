@@ -108,6 +108,19 @@
             </div>
           </div>
 
+          <div id="questionTimer" class="question-timer" aria-live="off">
+            <span id="questionTimerHint">
+              Priya will set the time limit for each question.
+            </span>
+            <time
+              id="questionTimeRemaining"
+              datetime="PT0S"
+              role="timer"
+              aria-label="Time remaining for this question"
+              >00:00</time
+            >
+          </div>
+
           <label for="spokenText">Answer transcript</label>
           <textarea
             id="spokenText"
@@ -164,16 +177,65 @@
               <span class="speaker-name">Priya</span>
             </div>
           </div>
+          <label for="aiResponseText">Priya's response</label>
+          <textarea
+            id="aiResponseText"
+            class="ai-response-text"
+            rows="15"
+            placeholder="Priya's question and feedback will appear here..."
+            readonly
+            aria-live="polite"
+          ></textarea>
+          <div class="audio-toggle-actions">
+            <button
+              id="toggleAiMuteBtn"
+              class="button button-secondary"
+              type="button"
+              aria-pressed="false"
+            >
+              <span id="aiMuteButtonLabel">Mute AI audio</span>
+            </button>
+          </div>
           <p class="visualizer-caption">Your AI interview partner</p>
           <audio id="aiAudio" class="audio-engine" preload="none"></audio>
         </section>
       </div>
+
+      <section class="card feedback-card" aria-labelledby="feedback-title">
+        <div class="section-heading">
+          <div class="heading-icon feedback-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M5 4h14v13H9l-4 3V4Z"></path>
+              <path d="M8 9h8m-8 4h5"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 id="feedback-title">Interview feedback</h2>
+            <p id="feedbackStatus" aria-live="polite">
+              End your interview to get a summary of your performance.
+            </p>
+          </div>
+        </div>
+        <label for="feedbackText">AI feedback</label>
+        <textarea
+          id="feedbackText"
+          rows="6"
+          placeholder="Your strengths, areas to improve, and overall feedback will appear here..."
+          readonly
+          aria-live="polite"
+        ></textarea>
+        <div class="feedback-actions">
+          <button id="getFeedbackBtn" class="button button-primary" type="button" disabled>
+            Get interview feedback
+          </button>
+        </div>
+      </section>
 
       <footer class="page-footer">
         <span class="status-dot" aria-hidden="true"></span>
         Your answers stay in this practice session.
       </footer>
     </main>
-    <script src="./index.js"></script>
+    <script src="./index.js?v=ai-timer-response"></script>
   </body>
 </html>

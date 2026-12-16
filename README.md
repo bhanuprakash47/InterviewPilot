@@ -21,11 +21,13 @@ to typed or spoken answers, and speaks feedback aloud.
 ```text
 .
 ├── backend/
-│   ├── .env                 # Local API keys; do not commit
+│   ├── .env                 # Local API keys and DATABASE_URL; do not commit
 │   ├── .gitignore
+│   ├── db.py                # Neon PostgreSQL pool, checkpointer, and interview queries
 │   ├── main.py              # FastAPI app and API routes
-│   ├── model.py             # Request models
-│   └── requirements.txt
+│   ├── model.py             # Request and response models
+│   ├── requirements.txt
+│   └── test_backend.py      # Automated backend unit tests
 ├── frontend/
 │   ├── index.html
 │   ├── index.js
@@ -38,6 +40,7 @@ to typed or spoken answers, and speaks feedback aloud.
 - Python 3.10 or later
 - A Google Gemini API key
 - A Murf API key
+- A Neon PostgreSQL database (`DATABASE_URL`)
 - A modern browser; microphone input depends on browser speech-recognition support
 
 ## Run locally
@@ -51,11 +54,12 @@ py -m venv .venv
 python -m pip install -r backend\requirements.txt
 ```
 
-Create `backend/.env` with your provider keys:
+Create `backend/.env` with your provider keys and Neon PostgreSQL connection string:
 
 ```dotenv
 GEMINI_API_KEY=your_gemini_api_key
 MURF_API_KEY=your_murf_api_key
+DATABASE_URL=postgresql://user:password@ep-example.neon.tech/neondb?sslmode=require
 ```
 
 Start the backend from the repository root:
@@ -77,15 +81,24 @@ python -m http.server 5500
 Open `http://localhost:5500`. The frontend sends API requests to the local
 backend at `http://127.0.0.1:8000`.
 
+### Running tests
+
+Run the backend test suite from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest -v backend.test_backend
+```
+
 ## API endpoints
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/health` | Health check |
-| `POST` | `/start-interview` | Start an interview or submit an answer with `time_taken_seconds`; returns the AI response as JSON |
-| `POST` | `/speak-response` | Convert an AI response to streamed WAV audio |
-| `POST` | `/end-interview` | End the interview |
-| `POST` | `/get-feedback` | Return written feedback for the completed interview |
+| `POST` | `/start-interview` | Create a UUID `thread_id`, store candidate metadata in Neon PostgreSQL, and return `{is_started, thread_id}` |
+| `POST` | `/continue` | Run a LangGraph `AsyncPostgresSaver` turn for `threadId`, return `{response_text, time, is_ended}`, and persist the transcript when `is_ended` is true |
+| `POST` | `/speak-response` | Stream `audio/wav` from Murf for plain text or `{"response": "..."}` |
+| `POST` | `/end-interview` | Persist the transcript from LangGraph state and mark the interview `completed` |
+| `POST` | `/get-feedback` | Return cached or newly generated feedback using 6-try exponential backoff on `429` rate limits |
 
 ## Deployment
 
@@ -99,7 +112,7 @@ Create a Python web service with:
 - **Root Directory:** `backend`
 - **Build Command:** `pip install -r requirements.txt`
 - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
-- **Environment variables:** `GEMINI_API_KEY` and `MURF_API_KEY`
+- **Environment variables:** `GEMINI_API_KEY`, `MURF_API_KEY`, and `DATABASE_URL` (do not wrap the `DATABASE_URL` value in quotes in Render)
 
 Render provides `$PORT` at runtime; it does not need to be added to the Python
 code.
@@ -127,9 +140,9 @@ backend environment, never in frontend code.
 - The backend currently allows requests from all origins through CORS. For a
   production deployment, restrict `allow_origins` in `backend/main.py` to the
   deployed frontend URL.
-- Interview state uses an in-memory checkpointer and a single configured thread
-  ID. State is not persistent across backend restarts and is not isolated per
-  visitor, so this setup is intended for a demo rather than concurrent users.
+- Interview state and transcripts are persisted in Neon PostgreSQL using
+  LangGraph's `AsyncPostgresSaver` checkpointer and the `interviews` table,
+  with each session isolated by its generated UUID `thread_id`.
 - Interview prompts and answers are sent to Gemini to generate responses, and
   generated responses are sent to Murf for speech. Review those providers'
   policies before using sensitive information.
